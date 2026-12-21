@@ -10,12 +10,6 @@ BIT_TEXTS = {
         7: "Reserved",
     },
 
-    # Sonderfall: nur Bit0 relevant, aber Wert unterscheidet sich nach 0/1
-    "Status 3": {
-        0: "Not off-grid",   # Bit0 = 0
-        1: "Off-grid",       # Bit0 = 1
-    },
-
     "BMS1 Fault1": {
         0: "Cell Over Voltage",
         1: "Cell Under Voltage",

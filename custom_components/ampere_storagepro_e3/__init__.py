@@ -2,12 +2,52 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
-from .const import PLATFORMS
+from .const import DOMAIN, PLATFORMS
 from .coordinator import AmpereStorageProE3Coordinator
 
 AmpereConfigEntry = ConfigEntry[AmpereStorageProE3Coordinator]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> bool:
+    """1.1 -> 1.2: IDs von Host/Port/Slave auf eine stabile Kennung umstellen."""
+    if entry.version > 1:
+        return False
+    if entry.minor_version >= 2:
+        return True
+
+    old = f"{entry.data['host']}_{entry.data['port']}_{entry.data['slave_id']}"
+    new = entry.unique_id or entry.entry_id
+    registry = er.async_get(hass)
+
+    # Grid Standard Code ist jetzt ein Sensor: alte Select-Entitaet entfernen
+    select_id = registry.async_get_entity_id(
+        "select", DOMAIN, f"{old}_grid_standard_code"
+    )
+    if select_id:
+        registry.async_remove(select_id)
+
+    @callback
+    def _migrate(item: er.RegistryEntry) -> dict[str, str] | None:
+        if old == new or not item.unique_id.startswith(f"{old}_"):
+            return None
+        new_unique_id = new + item.unique_id[len(old):]
+        if registry.async_get_entity_id(item.domain, DOMAIN, new_unique_id):
+            return None
+        return {"new_unique_id": new_unique_id}
+
+    await er.async_migrate_entries(hass, entry.entry_id, _migrate)
+
+    devices = dr.async_get(hass)
+    device = devices.async_get_device(identifiers={(DOMAIN, old)})
+    if device and old != new:
+        devices.async_update_device(device.id, new_identifiers={(DOMAIN, new)})
+
+    hass.config_entries.async_update_entry(entry, minor_version=2)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> bool:

@@ -48,7 +48,7 @@ class AmpereBuzzerSwitch(
         super().__init__(coordinator)
         self._key = f"ctrl_{_BUZZER_REGISTER}"
         self._attr_unique_id = (
-            f"{coordinator.host}_{coordinator.port}_{coordinator.slave}_buzzer"
+            f"{coordinator.uid}_buzzer"
         )
 
     @property
@@ -81,13 +81,14 @@ class AmpereSystemPowerSwitch(
     """
 
     _attr_name = "System Power"
+    _attr_entity_registry_enabled_default = False
     _attr_device_class = SwitchDeviceClass.SWITCH
 
     def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
         super().__init__(coordinator)
         self._key = f"ctrl_{_POWER_STATE_REGISTER}"
         self._attr_unique_id = (
-            f"{coordinator.host}_{coordinator.port}_{coordinator.slave}_system_power"
+            f"{coordinator.uid}_system_power"
         )
 
     @property

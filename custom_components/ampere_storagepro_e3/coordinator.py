@@ -77,7 +77,12 @@ def _decode_definition(sd: tuple, regs: list[int]) -> Any:
         return _decode_string(regs)
     if dtype.startswith("bit"):
         bit_count = int(dtype.replace("bit", ""))
-        return _decode_bits(regs[0], bit_count, name)
+        value = 0
+        for reg in regs:  # High Word zuerst
+            value = (value << 16) | reg
+        if name == "Status 3":
+            return "Off-grid" if value & 1 else "Not off-grid"
+        return _decode_bits(value, bit_count, name)
     # Leerer dtype -> wie bisher als unsigned-Zahl behandeln
     return _decode_number(regs, dtype, scale)
 
@@ -125,6 +130,9 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.host: str = entry.data["host"]
         self.port: int = entry.data["port"]
         self.slave: int = entry.data["slave_id"]
+
+        # Stabil ueber IP-Wechsel: Seriennummer (entry.unique_id), sonst entry_id
+        self.uid: str = entry.unique_id or entry.entry_id
 
         interval = entry.options.get("update_interval", DEFAULT_INTERVAL)
 
@@ -358,9 +366,8 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
 def ampere_device_info(coordinator: AmpereStorageProE3Coordinator) -> dict[str, Any]:
     """Gemeinsame DeviceInfo für alle Plattformen dieser Integration."""
     info = coordinator.device_info_data
-    ident = f"{coordinator.host}_{coordinator.port}_{coordinator.slave}"
     return {
-        "identifiers": {(DOMAIN, ident)},
+        "identifiers": {(DOMAIN, coordinator.uid)},
         "name": "Ampere StoragePro E3",
         "manufacturer": info.get("manufacturer") or "Ampere",
         "model": info.get("model") or "FoxESS",

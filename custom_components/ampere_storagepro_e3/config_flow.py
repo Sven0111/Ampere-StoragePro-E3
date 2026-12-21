@@ -66,6 +66,7 @@ async def read_device_info(host, port, slave):
 class AmpereStorageProE3ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle config flow."""
     VERSION = 1
+    MINOR_VERSION = 2
 
     async def async_step_user(self, user_input=None):
         _LOGGER.debug("Starting async_step_user with input: %s", user_input)

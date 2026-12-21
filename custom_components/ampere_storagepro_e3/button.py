@@ -38,7 +38,7 @@ class AmpereSyncTimeButton(
     def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = (
-            f"{coordinator.host}_{coordinator.port}_{coordinator.slave}_sync_time"
+            f"{coordinator.uid}_sync_time"
         )
 
     @property

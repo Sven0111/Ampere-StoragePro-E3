@@ -46,10 +46,10 @@ SENSOR_DEFINITIONS = [
     ("BMS1 Fault4", 37629, 1, 1, "", "bit16", None, None, False, True), #36
     ("BMS1 Fault5", 37630, 1, 1, "", "bit16", None, None, False, True), #37
     ("BMS1 Fault6", 37631, 1, 1, "", "bit16", None, None, False, True), #38
-    ("BMS1 Remain Energy", 37632, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY, True, True), #39
+    ("BMS1 Remain Energy", 37632, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, True, True), #39
     ("BMS1 FCC Capacity", 37633, 1, 0.1, "Ah", "uint16", None, None, True, True), #40
     ("BMS1 reserve", 37634, 1, 1, "", "uint16", None, None, False, False), #41
-    ("BMS1 Design Energy", 37635, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY, True, True), #42
+    ("BMS1 Design Energy", 37635, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, True, True), #42
     ("BMS1 Force to Change battery Flag", 37636, 1, 1, "", "uint16", None, None, False, True), #43
     # ----------------- BMS2 -----------------
     ("BMS2 Connected", 37700, 1, 1, "", "uint16", None, None, True, True), #44
@@ -76,10 +76,10 @@ SENSOR_DEFINITIONS = [
     ("BMS2 Fault4", 38327, 1, 1, "", "bit16", None, None, False, True), #65
     ("BMS2 Fault5", 38328, 1, 1, "", "bit16", None, None, False, True), #66
     ("BMS2 Fault6", 38329, 1, 1, "", "bit16", None, None, False, True), #67
-    ("BMS2 Remain Energy", 38330, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY, False, True), #68
+    ("BMS2 Remain Energy", 38330, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, False, True), #68
     ("BMS2 FCC Capacity", 38331, 1, 0.1, "Ah", "uint16", None, None, False, True), #69
     ("BMS2 reserve", 38332, 1, 1, "", "uint16", None, None, False, False), #70
-    ("BMS2 Design Energy", 38333, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY, False, True), #71
+    ("BMS2 Design Energy", 38333, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, False, True), #71
     ("BMS2 Force to Change battery Flag", 38334, 1, 1, "", "uint16", None, None, False, True), #72
 
     # ----------------- Table 3-4 Register defenition table -----------------
@@ -150,7 +150,7 @@ SENSOR_DEFINITIONS = [
     ("Maximum reactive power (Qmax, absorbed from the grid)", 39061, 2, 0.001, "kVar", "uint32", None, None, True, True), #132
     ("Status 1", 39063, 1, 1, "", "bit16", None, None, False, True), #133 bit0: Standby, bit1: reserved, bit2: Operation, bit3: reserved, bit4: reserved, bit5: reserved, bit6: Fault, bit7: reserved
     ("Status 2 reserved", 39064, 1, 1, "", "bit16", None, None, False, False), #134
-    ("Status 3", 39065, 2, 1, "", "bit16", None, None, False, True), #135 0: Not off-grid, 1: Off-grid
+    ("Status 3", 39065, 2, 1, "", "bit32", None, None, False, True), #135 0: Not off-grid, 1: Off-grid
     ("Alarm 1", 39067, 1, 1, "", "bit16", None, None, True, True), #136 # see list of alarms
     ("Alarm 2", 39068, 1, 1, "", "bit16", None, None, True, True), #137 # see list of alarms
     ("Alarm 3", 39069, 1, 1, "", "bit16", None, None, True, True), #138 # see list of alarms
@@ -216,14 +216,14 @@ SENSOR_DEFINITIONS = [
     ("Load R Phase Power", 39219, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #197
     ("Load S Phase Power", 39221, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #198
     ("Load T Phase Power", 39223, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #199
-    ("Load Combined Power", 39225, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #200
+    ("Load Combined Power", 39225, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, True, True), #200
     ("Battery 1 Voltage_", 39227, 1, 0.1, "V", "uint16", None, SensorDeviceClass.VOLTAGE, False, True), #201
     ("Battery 1 Current_", 39228, 2, 0.001, "A", "int32", None, SensorDeviceClass.CURRENT, False, True), #202
     ("Battery 1 Power_", 39230, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #203
     ("Battery 2 Voltage_", 39232, 1, 0.1, "V", "uint16", None, SensorDeviceClass.VOLTAGE, False, True), #204
     ("Battery 2 Current_", 39233, 2, 0.001, "A", "int32", None, SensorDeviceClass.CURRENT, False, True), #205
     ("Battery 2 Power_", 39235, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #206
-    ("Battery Combined Power_", 39237, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #207
+    ("Battery Combined Power_", 39237, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, True, True), #207
     ("reserve", 39239, 1, 1, "", "int16", None, None, False, False), #208
     ("reserve", 39240, 1, 1, "", "int16", None, None, False, False), #209
     ("reserve", 39241, 1, 1, "", "int16", None, None, False, False), #210

@@ -43,7 +43,7 @@ class AmpereBrightnessNumber(
         super().__init__(coordinator)
         self._key = f"ctrl_{_BRIGHTNESS_REGISTER}"
         self._attr_unique_id = (
-            f"{coordinator.host}_{coordinator.port}_{coordinator.slave}_brightness"
+            f"{coordinator.uid}_brightness"
         )
 
     @property

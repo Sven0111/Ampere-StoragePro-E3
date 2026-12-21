@@ -87,13 +87,35 @@ modbus_devices:
     timeout: 4
 ```
 
+## 📋 Die wichtigsten Werte
+
+| Was | Leistung (aktuell) | Energie (gesamt) |
+|-----|--------------------|------------------|
+| PV | `Total PV input Power` (kW) | `PV Power Total` |
+| Netz | `Meter1 Combined Active Power` (W) | `Total Power Taken` / `Total Feeder Network Power` |
+| Batterie | `Battery Combined Power_` (W) | `Total Charging Capacity` / `Total Discharge Power` |
+| Haus | `Load Combined Power` (W) | `Total Load Power` |
+
+Ladestand: `BMS1 SoC`. Bei bestehenden Installationen ggf. deaktivierte Entitäten von Hand aktivieren.
+
+## 🎛️ Steuerung
+
+| Entität | Funktion |
+|---------|----------|
+| `Work Mode` | Self Use, Feed-in First, Back-up, Peak Shaving |
+| `System Power` | Wechselrichter ein/aus (standardmäßig deaktiviert) |
+| `Buzzer`, `Brightness` | Summer und Display-Helligkeit |
+| `Sync time` | Uhrzeit von Home Assistant übernehmen |
+
+`Grid Standard Code` wird nur angezeigt, nicht geändert.
+
 ## 📈 Energie-Dashboard
 
 Für das HA-Energie-Dashboard eignen sich die nativen kumulativen Zähler:
 
 | Bereich | Sensor |
 |---------|--------|
-| ☀️ Solarerzeugung | `PV Power Total` / `Total PV input Power` |
+| ☀️ Solarerzeugung | `PV Power Total` |
 | 🔋 Batterie laden | `Total Charging Capacity` |
 | 🔋 Batterie entladen | `Total Discharge Power` |
 | ⬇️ Netzbezug | `Total Power Taken` |
