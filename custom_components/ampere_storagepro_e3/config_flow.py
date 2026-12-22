@@ -136,12 +136,19 @@ class AmpereStorageProE3ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 user_input["slave_id"],
             )
 
+            old_serial = entry.data.get("serial_number")
             if not info["model"] and not info["serial"]:
                 errors["base"] = "cannot_connect"
+            elif old_serial and not info["serial"]:
+                # Ohne Seriennummer laesst sich das Geraet nicht pruefen
+                errors["base"] = "cannot_connect"
+            elif old_serial and info["serial"] != old_serial:
+                errors["base"] = "wrong_device"
             else:
-                return self.async_update_reload_and_abort(
+                self.hass.config_entries.async_update_entry(
                     entry,
-                    data_updates={
+                    data={
+                        **entry.data,
                         "host": user_input["host"],
                         "port": user_input["port"],
                         "slave_id": user_input["slave_id"],
@@ -150,6 +157,11 @@ class AmpereStorageProE3ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "manufacturer": info["manufacturer"],
                     },
                 )
+                # Ein geladener Eintrag laedt sich ueber den Update-Listener neu.
+                # Ohne Listener (Setup fehlgeschlagen) hier selbst anstossen.
+                if not entry.update_listeners:
+                    self.hass.config_entries.async_schedule_reload(entry.entry_id)
+                return self.async_abort(reason="reconfigure_successful")
 
         schema = vol.Schema({
             vol.Required("host", default=entry.data["host"]): str,

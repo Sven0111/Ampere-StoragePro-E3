@@ -21,7 +21,8 @@
       }
     },
     "error": {
-      "cannot_connect": "Verbindung zum Geraet fehlgeschlagen. Bitte Host, Port und Slave-ID pruefen."
+      "cannot_connect": "Verbindung zum Geraet fehlgeschlagen. Bitte Host, Port und Slave-ID pruefen.",
+      "wrong_device": "Unter dieser Adresse antwortet ein anderes Geraet (andere Seriennummer)."
     },
     "abort": {
       "already_configured": "Dieses Geraet ist bereits eingerichtet.",

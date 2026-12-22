@@ -21,7 +21,8 @@
       }
     },
     "error": {
-      "cannot_connect": "Failed to connect to the device. Please check host, port and slave ID."
+      "cannot_connect": "Failed to connect to the device. Please check host, port and slave ID.",
+      "wrong_device": "A different device (different serial number) answers at this address."
     },
     "abort": {
       "already_configured": "This device is already configured.",

@@ -53,11 +53,17 @@ async def async_migrate_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> 
 async def async_setup_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> bool:
     """Set up integration from ConfigEntry."""
     coordinator = AmpereStorageProE3Coordinator(hass, entry)
-    await coordinator.async_config_entry_first_refresh()
+    try:
+        await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = coordinator
+        entry.runtime_data = coordinator
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    except BaseException:
+        # Sonst bleibt bei jedem Setup-Versuch eine Verbindung offen, und das
+        # Geraet erlaubt in der Regel nur eine.
+        await coordinator.async_shutdown_client()
+        raise
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
 

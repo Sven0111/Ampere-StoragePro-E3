@@ -116,10 +116,10 @@ SENSOR_DEFINITIONS = [
     ("Meter2 R Phase Current", 38908, 2, 0.001, "A", "int32", None, SensorDeviceClass.CURRENT, False, True), #101
     ("Meter2 S Phase Current", 38910, 2, 0.001, "A", "int32", None, SensorDeviceClass.CURRENT, False, True), #102
     ("Meter2 T Phase Current", 38912, 2, 0.001, "A", "int32", None, SensorDeviceClass.CURRENT, False, True), #103
-    ("Meter2 Combined Active Power", 38914, 2, 0.1, "W", "int32", None, None, False, True), #104
-    ("Meter2 R Phase Active Power", 38916, 2, 0.1, "W", "int32", None, None, False, True), #105
-    ("Meter2 S Phase Active Power", 38918, 2, 0.1, "W", "int32", None, None, False, True), #106
-    ("Meter2 T Phase Active Power", 38920, 2, 0.1, "W", "int32", None, None, False, True), #107
+    ("Meter2 Combined Active Power", 38914, 2, 0.1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #104
+    ("Meter2 R Phase Active Power", 38916, 2, 0.1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #105
+    ("Meter2 S Phase Active Power", 38918, 2, 0.1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #106
+    ("Meter2 T Phase Active Power", 38920, 2, 0.1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #107
     ("Meter2 Combined Reactive Power", 38922, 2, 0.1, "Var", "int32", None, None, False, True), #108
     ("Meter2 R Phase Reactive Power", 38924, 2, 0.1, "Var", "int32", None, None, False, True), #109
     ("Meter2 S Phase Reactive Power", 38926, 2, 0.1, "Var", "int32", None, None, False, True), #110
@@ -175,7 +175,7 @@ SENSOR_DEFINITIONS = [
     ("Inverter T Phase Current", 39130, 2, 0.001, "A", "int32", None, SensorDeviceClass.CURRENT, False, True), #156
     ("reserve", 39132, 1, 1, "", "uint32", None, None, False, False), #157
     ("Active Power", 39134, 2, 0.001, "kW", "int32", None, SensorDeviceClass.POWER, False, True), #158
-    ("Reactive Power", 39136, 2, 0.001, "kVar", "int32", None, SensorDeviceClass.POWER, False, True), #159
+    ("Reactive Power", 39136, 2, 0.001, "kvar", "int32", None, SensorDeviceClass.REACTIVE_POWER, False, True), #159
     ("Power Factor", 39138, 1, 0.001, "", "int16", None, None, False, True), #160
     ("Grid Frequency", 39139, 1, 0.1, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #161
     ("reserve", 39140, 1, 1, "", "", None, None, False, False), #162

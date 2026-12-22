@@ -70,6 +70,7 @@ _CONNECT_PREFIX = {
 # Device-Classes, die einen momentanen Messwert darstellen -> state_class measurement
 _MEASUREMENT_DEVICE_CLASSES = {
     SensorDeviceClass.POWER,
+    SensorDeviceClass.REACTIVE_POWER,
     SensorDeviceClass.VOLTAGE,
     SensorDeviceClass.CURRENT,
     SensorDeviceClass.TEMPERATURE,
