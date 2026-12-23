@@ -1,3 +1,6 @@
 .venv
 __pycache__/
 *.pyc
+
+.pytest_cache/
+custom_components/ampere_storagepro_e3/Doku/

@@ -39,5 +39,22 @@
         }
       }
     }
+  },
+  "entity": {
+    "sensor": {
+      "connection": {
+        "state": {
+          "connected": "Connected",
+          "not_connected": "Not connected"
+        }
+      },
+      "network_status": {
+        "state": {
+          "not_connected": "Not connected",
+          "disconnected": "Disconnected",
+          "connected": "Connected"
+        }
+      }
+    }
   }
 }

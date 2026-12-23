@@ -39,17 +39,17 @@ SENSOR_DEFINITIONS = [
     ("BMS1 MIN Temperature", 37618, 1, 0.1, "°C", "int16", None, SensorDeviceClass.TEMPERATURE, False, True), #29
     ("BMS1 MAX Cell Voltage", 37619, 1, 1, "mV", "uint16", None, SensorDeviceClass.VOLTAGE, False, True),#30
     ("BMS1 MIN Cell Voltage", 37620, 1, 1, "mV", "uint16", None, SensorDeviceClass.VOLTAGE, False, True),#31
-    ("BMS1 SOH", 37624, 1, 1, "%", "uint16", None, SensorDeviceClass.BATTERY, True, True), #32
+    ("BMS1 SOH", 37624, 1, 1, "%", "uint16", None, None, True, True), #32
     ("BMS1 Fault1", 37626, 1, 1, "", "bit16", None, None, False, True), #33
     ("BMS1 Fault2", 37627, 1, 1, "", "bit16", None, None, False, True), #34
     ("BMS1 Fault3", 37628, 1, 1, "", "bit16", None, None, False, True), #35
     ("BMS1 Fault4", 37629, 1, 1, "", "bit16", None, None, False, True), #36
     ("BMS1 Fault5", 37630, 1, 1, "", "bit16", None, None, False, True), #37
     ("BMS1 Fault6", 37631, 1, 1, "", "bit16", None, None, False, True), #38
-    ("BMS1 Remain Energy", 37632, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, True, True), #39
+    ("BMS1 Remain Energy", 37632, 1, 10, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, True, True), #39
     ("BMS1 FCC Capacity", 37633, 1, 0.1, "Ah", "uint16", None, None, True, True), #40
     ("BMS1 reserve", 37634, 1, 1, "", "uint16", None, None, False, False), #41
-    ("BMS1 Design Energy", 37635, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, True, True), #42
+    ("BMS1 Design Energy", 37635, 1, 10, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, True, True), #42
     ("BMS1 Force to Change battery Flag", 37636, 1, 1, "", "uint16", None, None, False, True), #43
     # ----------------- BMS2 -----------------
     ("BMS2 Connected", 37700, 1, 1, "", "uint16", None, None, True, True), #44
@@ -69,17 +69,17 @@ SENSOR_DEFINITIONS = [
     ("BMS2 MIN Temperature", 38316, 1, 0.1, "°C", "int16", None, SensorDeviceClass.TEMPERATURE, False, True), #58
     ("BMS2 MAX Cell Voltage", 38317, 1, 1, "mV", "uint16", None, SensorDeviceClass.VOLTAGE, False, True),#59
     ("BMS2 MIN Cell Voltage", 38318, 1, 1, "mV", "uint16", None, SensorDeviceClass.VOLTAGE, False, True),#60
-    ("BMS2 SOH", 38322, 1, 1, "%", "uint16", None, SensorDeviceClass.BATTERY, False, True), #61
+    ("BMS2 SOH", 38322, 1, 1, "%", "uint16", None, None, False, True), #61
     ("BMS2 Fault1", 38324, 1, 1, "", "bit16", None, None, False, True), #62
     ("BMS2 Fault2", 38325, 1, 1, "", "bit16", None, None, False, True), #63
     ("BMS2 Fault3", 38326, 1, 1, "", "bit16", None, None, False, True), #64
     ("BMS2 Fault4", 38327, 1, 1, "", "bit16", None, None, False, True), #65
     ("BMS2 Fault5", 38328, 1, 1, "", "bit16", None, None, False, True), #66
     ("BMS2 Fault6", 38329, 1, 1, "", "bit16", None, None, False, True), #67
-    ("BMS2 Remain Energy", 38330, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, False, True), #68
+    ("BMS2 Remain Energy", 38330, 1, 10, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, False, True), #68
     ("BMS2 FCC Capacity", 38331, 1, 0.1, "Ah", "uint16", None, None, False, True), #69
     ("BMS2 reserve", 38332, 1, 1, "", "uint16", None, None, False, False), #70
-    ("BMS2 Design Energy", 38333, 1, 0.1, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, False, True), #71
+    ("BMS2 Design Energy", 38333, 1, 10, "Wh", "uint16", None, SensorDeviceClass.ENERGY_STORAGE, False, True), #71
     ("BMS2 Force to Change battery Flag", 38334, 1, 1, "", "uint16", None, None, False, True), #72
 
     # ----------------- Table 3-4 Register defenition table -----------------
@@ -177,9 +177,9 @@ SENSOR_DEFINITIONS = [
     ("Active Power", 39134, 2, 0.001, "kW", "int32", None, SensorDeviceClass.POWER, False, True), #158
     ("Reactive Power", 39136, 2, 0.001, "kvar", "int32", None, SensorDeviceClass.REACTIVE_POWER, False, True), #159
     ("Power Factor", 39138, 1, 0.001, "", "int16", None, None, False, True), #160
-    ("Grid Frequency", 39139, 1, 0.1, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #161
+    ("Grid Frequency", 39139, 1, 0.01, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #161
     ("reserve", 39140, 1, 1, "", "", None, None, False, False), #162
-    ("Internal Temperature", 39141, 1, 1, "°C", "int16", None, SensorDeviceClass.TEMPERATURE, False, True), #163
+    ("Internal Temperature", 39141, 1, 0.1, "°C", "int16", None, SensorDeviceClass.TEMPERATURE, False, True), #163
     ("reserve", 39142, 1, 1, "", "uint16", None, None, False, False), #164
     ("reserve", 39143, 1, 1, "", "uint16", None, None, False, False), #165
     ("reserve", 39144, 1, 1, "", "uint16", None, None, False, False), #166
@@ -212,7 +212,7 @@ SENSOR_DEFINITIONS = [
     ("EPS S Phase Power", 39212, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #193
     ("EPS T Phase Power", 39214, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #194
     ("ESP Combined Power", 39216, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #195
-    ("EPS Frequency", 39218, 1, 0.1, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #196
+    ("EPS Frequency", 39218, 1, 0.01, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #196
     ("Load R Phase Power", 39219, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #197
     ("Load S Phase Power", 39221, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #198
     ("Load T Phase Power", 39223, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #199
@@ -242,9 +242,9 @@ SENSOR_DEFINITIONS = [
     ("INV S Phase A Transparent Power", 39266, 2, 1, "VA", "int32", None, None, False, True), #222
     ("INV T Phase A Transparent Power", 39268, 2, 1, "VA", "int32", None, None, False, True), #224
     ("INV Combined A Parent Power", 39270, 2, 1, "VA", "int32", None, None, False, True), #225
-    ("INV Frequency R", 39272, 1, 0.1, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #226
-    ("INV Frequency S", 39273, 1, 0.1, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #227
-    ("INV Frequency T", 39274, 1, 0.1, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #228
+    ("INV Frequency R", 39272, 1, 0.01, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #226
+    ("INV Frequency S", 39273, 1, 0.01, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #227
+    ("INV Frequency T", 39274, 1, 0.01, "Hz", "int16", None, SensorDeviceClass.FREQUENCY, False, True), #228
     ("Available Import Power", 39275, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, True, True), #229
     ("Available Export Power", 39277, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, True, True), #230
     ("PV 1 Power", 39279, 2, 1, "W", "int32", None, SensorDeviceClass.POWER, False, True), #231

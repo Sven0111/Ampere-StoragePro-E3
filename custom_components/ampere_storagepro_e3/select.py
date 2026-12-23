@@ -11,6 +11,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import AmpereStorageProE3Coordinator, ampere_device_info
+from .descriptions import DescribedEntity
+from .names import apply_name
 
 _WORKMODE_REGISTER = 49203
 
@@ -36,7 +38,7 @@ async def async_setup_entry(
 
 
 class AmpereWorkModeSelect(
-    CoordinatorEntity[AmpereStorageProE3Coordinator], SelectEntity
+    DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], SelectEntity
 ):
     """Betriebsmodus des Wechselrichters (Work mode, Register 49203)."""
 
@@ -47,9 +49,11 @@ class AmpereWorkModeSelect(
     def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
         super().__init__(coordinator)
         self._key = f"ctrl_{_WORKMODE_REGISTER}"
+        self._description_address = _WORKMODE_REGISTER
         self._attr_unique_id = (
             f"{coordinator.uid}_work_mode"
         )
+        apply_name(self, "select", self._attr_name, coordinator.language)
 
     @property
     def device_info(self) -> dict[str, Any]:

@@ -12,16 +12,28 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from pymodbus.client import AsyncModbusTcpClient
 
-from .bit_definitions import BIT_TEXTS
+from .bit_definitions import BIT_TEXTS, BIT_TEXTS_DE
 from .const import DEFAULT_INTERVAL, DOMAIN
 from .sensors import SENSOR_DEFINITIONS
 
 _LOGGER = logging.getLogger(__name__)
 
 _MAX_REGS_PER_BATCH = 120  # Maximal 120 Register pro Batch
+# So viele Lesefehler (Timeout/Verbindung) in Folge brechen einen Durchlauf ab
+_MAX_CONSECUTIVE_FAILURES = 3
+# Home Assistant lehnt laengere Zustaende ab
+_MAX_STATE_LENGTH = 255
 
 # Holding-Register (0x03/0x06), deren Ist-Wert für Steuer-/Status-Entitäten gelesen wird
 _CONTROL_REGISTERS = (
+    46001,  # Remote control
+    46003,  # Remote power, High Word
+    46004,  # Remote power, Low Word
+    46607,  # Max. charge current (Gain 10)
+    46608,  # Max. discharge current (Gain 10)
+    46609,  # Minimum SoC
+    46610,  # Maximum SoC
+    46611,  # Minimum SoC on grid
     49079,  # Grid standard code
     49203,  # Work mode
     49209,  # Buzzer
@@ -42,16 +54,22 @@ def _decode_string(regs: list[int]) -> str | None:
     return raw_bytes.decode("ascii", errors="ignore").strip("\x00").strip()
 
 
-def _decode_bits(reg: int, bit_count: int, name: str) -> str:
+def _decode_bits(reg: int, bit_count: int, name: str, language: str = "en") -> str:
     """Bit-Register in Klartext übersetzen (nutzt BIT_TEXTS, sonst generisch)."""
     active_bits = [bit for bit in range(bit_count) if reg & (1 << bit)]
 
-    if name in BIT_TEXTS:
-        mapping = BIT_TEXTS[name]
-        text_list = [mapping.get(b, f"Bit {b}") for b in active_bits]
-        return ", ".join(text_list) if text_list else "OK"
+    if not active_bits:
+        return "OK"
 
-    return ", ".join(f"Bit{b}" for b in active_bits) if active_bits else "OK"
+    texts = BIT_TEXTS_DE if language == "de" else BIT_TEXTS
+    if name in texts:
+        result = ", ".join(texts[name].get(b, f"Bit {b}") for b in active_bits)
+    else:
+        result = ", ".join(f"Bit{b}" for b in active_bits)
+
+    if len(result) > _MAX_STATE_LENGTH:
+        result = result[: _MAX_STATE_LENGTH - 1] + "…"
+    return result
 
 
 def _decode_number(regs: list[int], data_type: str, scale: float) -> float:
@@ -68,7 +86,7 @@ def _decode_number(regs: list[int], data_type: str, scale: float) -> float:
     return round(raw_value * scale, 2)
 
 
-def _decode_definition(sd: tuple, regs: list[int]) -> Any:
+def _decode_definition(sd: tuple, regs: list[int], language: str = "en") -> Any:
     """Eine Sensor-Definition anhand der gelesenen Register dekodieren."""
     name, _addr, _count, scale, _unit, dtype, _cat, _dc, _en, _vis = sd
     regs = [r if r is not None else 0 for r in regs]
@@ -81,8 +99,10 @@ def _decode_definition(sd: tuple, regs: list[int]) -> Any:
         for reg in regs:  # High Word zuerst
             value = (value << 16) | reg
         if name == "Status 3":
+            if language == "de":
+                return "Inselbetrieb" if value & 1 else "Netzbetrieb"
             return "Off-grid" if value & 1 else "Not off-grid"
-        return _decode_bits(value, bit_count, name)
+        return _decode_bits(value, bit_count, name, language)
     # Leerer dtype -> wie bisher als unsigned-Zahl behandeln
     return _decode_number(regs, dtype, scale)
 
@@ -134,6 +154,9 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Stabil ueber IP-Wechsel: Seriennummer (entry.unique_id), sonst entry_id
         self.uid: str = entry.unique_id or entry.entry_id
 
+        # Sprache der Fehlertexte; ein Wechsel greift nach dem Neuladen
+        self.language: str = hass.config.language
+
         interval = entry.options.get("update_interval", DEFAULT_INTERVAL)
 
         super().__init__(
@@ -151,6 +174,9 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         # gemeinsamen, persistenten Verbindung.
         self._io_lock = asyncio.Lock()
         self._batches = create_batches(SENSOR_DEFINITIONS)
+        # Rohwerte des letzten Durchlaufs (Startadresse -> Register), fuer die Diagnose
+        self.last_raw: dict[int, list[int]] = {}
+        self._failures = 0
         self.device_info_data: dict[str, str | None] = {
             "model": None,
             "serial": None,
@@ -177,6 +203,11 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
         if not self._client.connected:
             raise UpdateFailed(f"Keine Verbindung zu {self.host}:{self.port}")
         return self._client
+
+    async def _drop_connection(self) -> None:
+        """Nach Timeout/Verbindungsfehler neu aufbauen statt weiterverwenden."""
+        self._failures += 1
+        await self.async_shutdown_client()
 
     async def _call_read(self, client: AsyncModbusTcpClient, start: int, count: int):
         """read_input_registers mit dem passenden slave/device_id-Keyword."""
@@ -208,7 +239,9 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Fehler beim Lesen von Adresse %s: %s", start, err)
+            await self._drop_connection()
             return None
+        self._failures = 0
         if rr.isError():
             _LOGGER.debug("Modbus-Fehler beim Lesen von Adresse %s", start)
             return None
@@ -241,13 +274,17 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             )
         except Exception as err:  # noqa: BLE001
             _LOGGER.debug("Fehler beim Holding-Read %s: %s", address, err)
+            await self._drop_connection()
             return None
+        self._failures = 0
         if rr.isError():
             _LOGGER.debug("Modbus-Fehler beim Holding-Read %s", address)
             return None
         return rr.registers
 
-    async def async_write_holding(self, address: int, value: int) -> None:
+    async def async_write_holding(
+        self, address: int, value: int, refresh: bool = True
+    ) -> None:
         """Einzelnes Holding-Register schreiben (0x06) und danach aktualisieren."""
         async with self._io_lock:
             client = await self._ensure_connected()
@@ -256,6 +293,7 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                     client.write_register, address=address, value=int(value)
                 )
             except Exception as err:  # noqa: BLE001
+                await self.async_shutdown_client()
                 raise HomeAssistantError(
                     f"Schreiben auf Register {address} fehlgeschlagen: {err}"
                 ) from err
@@ -263,10 +301,11 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise HomeAssistantError(
                     f"Schreiben auf Register {address} fehlgeschlagen: {rr}"
                 )
-        await self.async_request_refresh()
+        if refresh:
+            await self.async_request_refresh()
 
     async def async_write_holding_block(
-        self, address: int, values: list[int]
+        self, address: int, values: list[int], refresh: bool = True
     ) -> None:
         """Mehrere aufeinanderfolgende Holding-Register schreiben (0x10)."""
         async with self._io_lock:
@@ -278,6 +317,7 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                     values=[int(v) for v in values],
                 )
             except Exception as err:  # noqa: BLE001
+                await self.async_shutdown_client()
                 raise HomeAssistantError(
                     f"Schreiben ab Register {address} fehlgeschlagen: {err}"
                 ) from err
@@ -285,16 +325,19 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                 raise HomeAssistantError(
                     f"Schreiben ab Register {address} fehlgeschlagen: {rr}"
                 )
-        await self.async_request_refresh()
+        if refresh:
+            await self.async_request_refresh()
 
     # -- Einmaliges Setup -------------------------------------------------
     async def _async_setup(self) -> None:
         """Einmalig vor dem ersten Refresh: Geräte-Info + Connect-Flags."""
-        client = await self._ensure_connected()
+        async def read(address: int, count: int) -> list[int] | None:
+            client = await self._ensure_connected()
+            return await self._read_block(client, address, count)
 
-        model = await self._read_block(client, 30000, 16)
-        serial = await self._read_block(client, 30016, 16)
-        manufacturer = await self._read_block(client, 30032, 16)
+        model = await read(30000, 16)
+        serial = await read(30016, 16)
+        manufacturer = await read(30032, 16)
 
         self.device_info_data = {
             "model": _decode_string(model) if model else None,
@@ -308,7 +351,7 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             ("meter1", 38801),
             ("meter2", 38901),
         ):
-            regs = await self._read_block(client, addr, 1)
+            regs = await read(addr, 1)
             self.connected_flags[key] = regs[0] if regs else None
 
         _LOGGER.debug(
@@ -321,17 +364,22 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         """Alle Batches lesen und dekodieren."""
         data: dict[str, Any] = {}
+        raw: dict[int, list[int]] = {}
         read_any = False
 
         async with self._io_lock:
-            client = await self._ensure_connected()
+            self._failures = 0
 
             for start, end, defs in self._batches:
+                if self._failures >= _MAX_CONSECUTIVE_FAILURES:
+                    break
+                client = await self._ensure_connected()
                 count = end - start + 1
                 regs = await self._read_block(client, start, count)
                 if regs is None:
                     continue
                 read_any = True
+                raw[start] = regs
                 for sd in defs:
                     addr, sd_count = sd[1], sd[2]
                     start_idx = addr - start
@@ -339,7 +387,9 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
                     if start_idx < 0 or end_idx > len(regs):
                         continue
                     try:
-                        data[sd[0]] = _decode_definition(sd, regs[start_idx:end_idx])
+                        data[sd[0]] = _decode_definition(
+                            sd, regs[start_idx:end_idx], self.language
+                        )
                     except Exception as err:  # noqa: BLE001
                         _LOGGER.debug("Dekodierfehler für %s: %s", sd[0], err)
 
@@ -349,10 +399,18 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             # Steuer-Register (Holding) lesen – Fehler hier sind nicht fatal,
             # die jeweilige Steuer-Entität wird dann nur "unavailable".
             for addr in _CONTROL_REGISTERS:
+                if self._failures >= _MAX_CONSECUTIVE_FAILURES:
+                    break
+                try:
+                    client = await self._ensure_connected()
+                except UpdateFailed:
+                    break
                 regs = await self._read_holding(client, addr, 1)
                 if regs:
                     data[f"ctrl_{addr}"] = regs[0]
+                    raw[addr] = regs
 
+        self.last_raw = raw
         return data
 
     # -- Aufräumen --------------------------------------------------------

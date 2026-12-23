@@ -21,11 +21,15 @@
 
 - 🔌 **Lokal über Modbus TCP** – keine Cloud, keine Zugangsdaten nötig
 - ⚡ **Umfangreiche Sensorik**: PV-Strings & MPPTs, Netz, Last, EPS/Notstrom, Wechselrichter-Leistungen
-- 🔋 **Batterie / BMS**: SoC, SOH, Spannung, Strom, Temperaturen sowie Fehler- und Alarmstatus im Klartext
+- 🔋 **Batterie / BMS**: SoC, SOH, Spannung, Strom, Temperaturen und BMS-Fehlerbits
 - 📊 **Native Energiezähler** (kWh) direkt aus dem Gerät – ideal fürs **Energie-Dashboard**
 - 🧩 **Automatische Erkennung** von BMS1/BMS2 und Meter1/Meter2 – nicht verbundene Komponenten werden ausgeblendet
 - ⚙️ **Effizientes Polling** über einen zentralen Coordinator mit persistenter Verbindung
-- 🌐 Oberfläche auf **Deutsch & Englisch**
+- 🔌⚡ **Netzladen** mit einstellbarer Leistung und Ziel-Ladestand
+- 🎛️ **Ladegrenzen** (SoC) sowie maximaler Lade- und Entladestrom einstellbar
+- 💬 **Beschreibung an jeder Entität** (Attribut `Beschreibung` bzw. `Description`)
+- 🩺 **Diagnose-Download** ohne Host und Seriennummern
+- 🌐 Entitätsnamen, Alarme, Status und Einrichtung auf **Deutsch & Englisch**
 
 ## 📦 Installation
 
@@ -64,9 +68,9 @@ Nachträglich änderbar unter *Konfigurieren*:
 
 ## 🔗 Verbindung über Modbus Proxy (empfohlen)
 
-Der StoragePro E3 akzeptiert in der Regel nur **eine** gleichzeitige Modbus-TCP-Verbindung. Damit mehrere Dienste parallel zugreifen können und die Verbindung stabil bleibt, wird ein **Modbus Proxy** vorgeschaltet – die Integration verbindet sich dann mit dem Proxy statt direkt mit dem Gerät.
+Der StoragePro E3 bedient in der Regel nur **eine** Modbus-TCP-Verbindung gleichzeitig (im Test bekam eine direkte Verbindung neben dem laufenden Proxy keine Antwort). Eine Ampere-Box bzw. Hersteller-App kann trotzdem parallel auf das Gerät zugreifen und steuern. Damit mehrere Dienste parallel zugreifen können und die Verbindung stabil bleibt, wird ein **Modbus Proxy** vorgeschaltet – die Integration verbindet sich dann mit dem Proxy statt direkt mit dem Gerät.
 
-Getestetes Setup mit dem Home-Assistant-Add-on **[Modbus Proxy](https://github.com/TCzerny/ha-modbusproxy)** (Version **2.2.7**): Der Proxy lauscht lokal auf **Port `502`** und leitet an den Wechselrichter weiter. In der Integration werden dann diese Werte eingetragen:
+Getestetes Setup mit dem Home-Assistant-Add-on **[Modbus Proxy](https://github.com/TCzerny/ha-modbusproxy)** (Version **2.2.8**): Der Proxy lauscht lokal auf **Port `502`** und leitet an den Wechselrichter weiter. In der Integration werden dann diese Werte eingetragen:
 
 | Feld | Wert |
 |------|------|
@@ -89,25 +93,80 @@ modbus_devices:
 
 ## 📋 Die wichtigsten Werte
 
+> Angegeben sind die Namen bei deutscher Systemsprache. Bei anderen Sprachen erscheinen die englischen Namen (z. B. `BMS1 SoC`, `Grid Charge`); die Entitäts-IDs sind immer englisch.
+
 | Was | Leistung (aktuell) | Energie (gesamt) |
 |-----|--------------------|------------------|
-| PV | `Total PV input Power` (kW) | `PV Power Total` |
-| Netz | `Meter1 Combined Active Power` (W) | `Total Power Taken` / `Total Feeder Network Power` |
-| Batterie | `Battery Combined Power_` (W) | `Total Charging Capacity` / `Total Discharge Power` |
-| Haus | `Load Combined Power` (W) | `Total Load Power` |
+| PV | `PV Leistung gesamt` (kW) | `PV Erzeugung gesamt` |
+| Netz | `Meter1 Wirkleistung gesamt` (W) | `Netzbezug gesamt` / `Netzeinspeisung gesamt` |
+| Batterie | `Batterie Leistung gesamt` (W) | `Batterie geladen gesamt` / `Batterie entladen gesamt` |
+| Haus | `Hausverbrauch Leistung gesamt` (W) | `Hausverbrauch gesamt` |
 
-Ladestand: `BMS1 SoC`. Bei bestehenden Installationen ggf. deaktivierte Entitäten von Hand aktivieren.
+Ladestand: `BMS1 Ladestand`. Bei bestehenden Installationen ggf. deaktivierte Entitäten von Hand aktivieren.
 
 ## 🎛️ Steuerung
 
 | Entität | Funktion |
 |---------|----------|
-| `Work Mode` | Self Use, Feed-in First, Back-up, Peak Shaving |
-| `System Power` | Wechselrichter ein/aus (standardmäßig deaktiviert) |
-| `Buzzer`, `Brightness` | Summer und Display-Helligkeit |
-| `Sync time` | Uhrzeit von Home Assistant übernehmen |
+| `Betriebsart` | Self Use, Feed-in First, Back-up, Peak Shaving |
+| `Wechselrichter Ein/Aus` | Wechselrichter ein/aus (standardmäßig deaktiviert) |
+| `Min. Ladestand`, `Min. Ladestand am Netz`, `Max. Ladestand` | Entlade- und Ladegrenzen der Batterie in % |
+| `Max. Ladestrom`, `Max. Entladestrom` | Maximaler Lade-/Entladestrom (0–50 A) |
+| `Netzladen` | Batterie aus dem Netz laden (siehe unten) |
+| `Summer`, `Displayhelligkeit` | Summer und Display-Helligkeit |
+| `Uhrzeit synchronisieren` | Uhrzeit von Home Assistant übernehmen |
 
-`Grid Standard Code` wird nur angezeigt, nicht geändert.
+`Ländernorm` wird nur angezeigt, nicht geändert.
+
+> ⚠️ Die Regler schreiben direkt in den Wechselrichter. Eine Hersteller-App oder Cloud-Steuerung kann Werte wieder überschreiben.
+>
+> Am Gerät getestet: `Min. Ladestand am Netz` lässt sich ändern. Die übrigen Ladegrenzen und die Ströme sind noch nicht geprüft.
+
+## ⚡ Netzladen
+
+| Entität | Bedeutung | Bereich | Voreinstellung |
+|---------|-----------|---------|----------------|
+| `Netzladen` | Netzladen starten und beenden | ein / aus | aus |
+| `Netzladen Leistung` | Ladeleistung | 500–8000 W | 1000 W |
+| `Netzladen bis` | Ladestand, bei dem das Laden endet | 10–100 % | 80 % |
+
+Die Integration nutzt die Fernsteuerung des Geräts (Register 46001–46004, siehe [Issue #2](https://github.com/Sven0111/Ampere-StoragePro-E3/issues/2)) und erneuert die Vorgabe alle 10 Sekunden. Das Laden beginnt deshalb mit etwa 10 Sekunden Verzögerung.
+
+**Das Netzladen endet**, wenn der Ziel-Ladestand erreicht ist, der Ladestand nicht gelesen werden kann, ein Schreibzugriff fehlschlägt oder Home Assistant beendet bzw. die Integration neu geladen wird. Der Ladestand wird im Abfrageintervall geprüft, es kann also etwas über das Ziel hinaus geladen werden.
+
+**Wenn Home Assistant ausfällt:** Ohne Erneuerung stoppte das Laden im Test nach spätestens 35 Sekunden. Die Fernsteuerung selbst bleibt dabei eingeschaltet; die Integration schaltet sie beim nächsten Start aus, sofern die Leistungsvorgabe dann 0 W ist. Ob der Speicher in der Zwischenzeit normal arbeitet, ist nicht geprüft.
+
+**Vor dem Einsatz:** Lade- oder Preissteuerungen der Ampere-Box bzw. Hersteller-App abschalten (sonst steuern zwei Systeme gleichzeitig), mit kleiner Leistung testen und die Leistung passend zum Hausanschluss wählen.
+
+Beispiel für eine Automation (Strompreis-Sensor anpassen):
+
+```yaml
+alias: Netzladen bei günstigem Strom
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.strompreis
+    below: 0.20
+  - trigger: numeric_state
+    entity_id: sensor.strompreis
+    above: 0.20
+actions:
+  - action: >-
+      {{ 'switch.turn_on' if trigger.to_state.state | float < 0.20
+         else 'switch.turn_off' }}
+    target:
+      entity_id: switch.ampere_storagepro_e3_grid_charge
+```
+
+## ⬆️ Hinweise zum Update von 2.9.1
+
+Bitte Automationen und Dashboards prüfen:
+
+- Die Anzeigenamen sind bei deutscher Systemsprache deutsch. Bestehende Entitäts-IDs und der Verlauf bleiben; selbst vergebene Namen werden nicht überschrieben.
+- Verbindungs- und Netzwerkstatus liefern Text statt `0`/`1` (intern `connected`, `not_connected`, `disconnected`).
+- Bei deutscher Systemsprache sind Alarm- und Statustexte deutsch (z. B. `Netzbetrieb` statt `Not off-grid`).
+- Korrigierte Skalierungen: Netz-, EPS- und Wechselrichterfrequenzen, Innentemperatur sowie `BMS1 Verbleibende Energie` und `BMS1 Nennenergie`. Im Verlauf entsteht einmalig ein Sprung.
+
+Die Texte von `BMS1 Fehler 1` sind nicht durch das Modbus-Protokoll belegt; die übrigen BMS-Fehlerregister zeigen nur Bitnummern.
 
 ## 📈 Energie-Dashboard
 
@@ -115,12 +174,12 @@ Für das HA-Energie-Dashboard eignen sich die nativen kumulativen Zähler:
 
 | Bereich | Sensor |
 |---------|--------|
-| ☀️ Solarerzeugung | `PV Power Total` |
-| 🔋 Batterie laden | `Total Charging Capacity` |
-| 🔋 Batterie entladen | `Total Discharge Power` |
-| ⬇️ Netzbezug | `Total Power Taken` |
-| ⬆️ Netzeinspeisung | `Total Feeder Network Power` |
-| 🏠 Hausverbrauch | `Total Load Power` |
+| ☀️ Solarerzeugung | `PV Erzeugung gesamt` |
+| 🔋 Batterie laden | `Batterie geladen gesamt` |
+| 🔋 Batterie entladen | `Batterie entladen gesamt` |
+| ⬇️ Netzbezug | `Netzbezug gesamt` |
+| ⬆️ Netzeinspeisung | `Netzeinspeisung gesamt` |
+| 🏠 Hausverbrauch | `Hausverbrauch gesamt` |
 
 ## 🧰 Voraussetzungen
 
@@ -134,8 +193,18 @@ Für das HA-Energie-Dashboard eignen sich die nativen kumulativen Zähler:
 | *„not ready" / keine Verbindung* | Host/Port/Slave-ID prüfen; ist der Modbus-Endpunkt erreichbar (z. B. `telnet <host> 502`)? |
 | Werte aktualisieren langsam | Aktualisierungsintervall in den Optionen verringern (erhöht die Buslast) |
 | BMS2/Meter2 fehlen | Werden nur angezeigt, wenn die Komponente angeschlossen und erkannt ist |
+| `Netzladen` lässt sich nicht einschalten | Der Ladestand muss bekannt sein und unter dem Ziel-Ladestand liegen |
+| Beschreibung fehlt | Deaktivierte Entitäten haben keine Attribute, erst aktivieren |
+
+## 📖 Registerbeschreibung
+
+Alle Modbus-Register mit Erklärung auf Deutsch und Englisch: **[docs/REGISTER.md](docs/REGISTER.md)**
+
+> Hinweis: Die Beschreibungen sind teilweise nur aus den Registernamen gedeutet und nicht am Gerät geprüft. Das gilt auch für das Attribut `Beschreibung` an den Entitäten.
 
 ## 🐛 Probleme & Wünsche
+
+Hilfreich ist die Diagnose-Datei: *Einstellungen → Geräte & Dienste → Ampere StoragePro E3 → ⋮ → Diagnose herunterladen*.
 
 Bitte als **Issue** melden: [github.com/Sven0111/Ampere-StoragePro-E3/issues](https://github.com/Sven0111/Ampere-StoragePro-E3/issues)
 

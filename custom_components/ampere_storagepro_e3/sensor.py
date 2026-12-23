@@ -17,6 +17,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import AmpereStorageProE3Coordinator, ampere_device_info
+from .descriptions import DescribedEntity
+from .names import apply_name
 from .sensors import SENSOR_DEFINITIONS
 
 _LOGGER = logging.getLogger(__name__)
@@ -53,11 +55,21 @@ _GRID_CODE_VALUE_TO_NAME = {
     94: "Test-60Hz", 95: "CQC_CN-4", 96: "EN 50549-2", 97: "CQC_CN-5",
 }
 
-_NETWORK_STATUS_TEXT = {
-    0: "Not connected",
-    1: "Disconnection",
-    2: "Connection",
+# Zustaende als Schluessel; die Anzeigetexte stehen in translations/*.json
+_NETWORK_STATUS_STATE = {
+    0: "not_connected",
+    1: "disconnected",
+    2: "connected",
 }
+
+# Sensoren, die 0/1 fuer die Verbindung liefern
+_CONNECTION_SENSORS = {
+    "BMS1 Connected",
+    "BMS2 Connected",
+    "Meter1 Connect State",
+    "Meter2 Connect State",
+}
+_CONNECTION_STATE = {0: "not_connected", 1: "connected"}
 
 # Präfix -> Schlüssel in coordinator.connected_flags
 _CONNECT_PREFIX = {
@@ -147,7 +159,9 @@ async def async_setup_entry(
     async_add_entities([*entities, *status_entities])
 
 
-class AmpereModbusSensor(CoordinatorEntity[AmpereStorageProE3Coordinator], SensorEntity):
+class AmpereModbusSensor(
+    DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], SensorEntity
+):
     """Ein einzelner Sensor, dessen Wert aus den Coordinator-Daten stammt."""
 
     def __init__(
@@ -162,11 +176,12 @@ class AmpereModbusSensor(CoordinatorEntity[AmpereStorageProE3Coordinator], Senso
         )
 
         self._key = name
+        self._description_address = _addr
         self._dtype = dtype
 
         is_diagnostic = _is_diagnostic(name, dtype)
 
-        self._attr_name = name
+        apply_name(self, "sensor", name, coordinator.language)
         # unique_id-Schema unverändert beibehalten (keine History-Verluste)
         self._attr_unique_id = f"{coordinator.uid}_{name.replace(' ', '_')}"
         self._attr_native_unit_of_measurement = unit or None
@@ -192,13 +207,21 @@ class AmpereModbusSensor(CoordinatorEntity[AmpereStorageProE3Coordinator], Senso
                 # numerische Messwerte ohne passende device_class (z. B. Var, VA, Ah)
                 self._attr_state_class = SensorStateClass.MEASUREMENT
 
+        if name in _CONNECTION_SENSORS:
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = list(_CONNECTION_STATE.values())
+            self._attr_translation_key = "connection"
+
     @property
     def device_info(self) -> dict[str, Any]:
         return ampere_device_info(self.coordinator)
 
     @property
     def native_value(self) -> Any:
-        return self.coordinator.data.get(self._key)
+        value = self.coordinator.data.get(self._key)
+        if self._key in _CONNECTION_SENSORS:
+            return _CONNECTION_STATE.get(value)
+        return value
 
     @property
     def available(self) -> bool:
@@ -206,7 +229,7 @@ class AmpereModbusSensor(CoordinatorEntity[AmpereStorageProE3Coordinator], Senso
 
 
 class _AmpereStatusSensorBase(
-    CoordinatorEntity[AmpereStorageProE3Coordinator], SensorEntity
+    DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], SensorEntity
 ):
     """Basis für Status-Sensoren, die aus einem Holding-Register (ctrl_<addr>) stammen."""
 
@@ -217,9 +240,11 @@ class _AmpereStatusSensorBase(
     ) -> None:
         super().__init__(coordinator)
         self._key = f"ctrl_{register}"
+        self._description_address = register
         self._attr_unique_id = (
             f"{coordinator.uid}_{suffix}"
         )
+        apply_name(self, "sensor", self._attr_name, coordinator.language)
 
     @property
     def device_info(self) -> dict[str, Any]:
@@ -234,6 +259,9 @@ class AmpereNetworkStatusSensor(_AmpereStatusSensorBase):
     """Netzwerk-/Cloud-Verbindungsstatus (Register 49240)."""
 
     _attr_name = "Network Status"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = list(_NETWORK_STATUS_STATE.values())
+    _attr_translation_key = "network_status"
 
     def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
         super().__init__(coordinator, _NETWORK_STATUS_REGISTER, "network_status")
@@ -241,9 +269,7 @@ class AmpereNetworkStatusSensor(_AmpereStatusSensorBase):
     @property
     def native_value(self) -> str | None:
         value = self.coordinator.data.get(self._key)
-        if value is None:
-            return None
-        return _NETWORK_STATUS_TEXT.get(value, f"Unknown ({value})")
+        return _NETWORK_STATUS_STATE.get(value)
 
 
 class AmpereGfciCurrentSensor(_AmpereStatusSensorBase):

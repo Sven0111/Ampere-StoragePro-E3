@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN, PLATFORMS
 from .coordinator import AmpereStorageProE3Coordinator
+from .grid_charge import GridCharger
 
 AmpereConfigEntry = ConfigEntry[AmpereStorageProE3Coordinator]
 
@@ -42,7 +44,10 @@ async def async_migrate_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> 
     await er.async_migrate_entries(hass, entry.entry_id, _migrate)
 
     devices = dr.async_get(hass)
-    device = devices.async_get_device(identifiers={(DOMAIN, old)})
+    if hasattr(devices, "async_get_device_by_identifier"):
+        device = devices.async_get_device_by_identifier((DOMAIN, old), entry.entry_id)
+    else:  # aeltere HA-Versionen
+        device = devices.async_get_device(identifiers={(DOMAIN, old)})
     if device and old != new:
         devices.async_update_device(device.id, new_identifiers={(DOMAIN, new)})
 
@@ -56,7 +61,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> bo
     try:
         await coordinator.async_config_entry_first_refresh()
 
+        coordinator.grid_charge = GridCharger(hass, coordinator)
         entry.runtime_data = coordinator
+        await coordinator.grid_charge.async_release_leftover()
 
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
@@ -65,11 +72,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> bo
         await coordinator.async_shutdown_client()
         raise
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
+
+    async def _stop_charging(_event: Event) -> None:
+        await coordinator.grid_charge.async_stop()
+
+    entry.async_on_unload(
+        hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, _stop_charging)
+    )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> bool:
     """Unload integration."""
+    await entry.runtime_data.grid_charge.async_stop()
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         await entry.runtime_data.async_shutdown_client()

@@ -11,6 +11,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .coordinator import AmpereStorageProE3Coordinator, ampere_device_info
+from .descriptions import DescribedEntity
+from .names import apply_name
 
 _BUZZER_REGISTER = 49209
 
@@ -32,12 +34,13 @@ async def async_setup_entry(
         [
             AmpereBuzzerSwitch(coordinator),
             AmpereSystemPowerSwitch(coordinator),
+            AmpereGridChargeSwitch(coordinator),
         ]
     )
 
 
 class AmpereBuzzerSwitch(
-    CoordinatorEntity[AmpereStorageProE3Coordinator], SwitchEntity
+    DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], SwitchEntity
 ):
     """Summer/Alarmton an- und ausschalten (Holding-Register 49209)."""
 
@@ -47,9 +50,11 @@ class AmpereBuzzerSwitch(
     def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
         super().__init__(coordinator)
         self._key = f"ctrl_{_BUZZER_REGISTER}"
+        self._description_address = _BUZZER_REGISTER
         self._attr_unique_id = (
             f"{coordinator.uid}_buzzer"
         )
+        apply_name(self, "switch", self._attr_name, coordinator.language)
 
     @property
     def device_info(self) -> dict[str, Any]:
@@ -72,7 +77,7 @@ class AmpereBuzzerSwitch(
 
 
 class AmpereSystemPowerSwitch(
-    CoordinatorEntity[AmpereStorageProE3Coordinator], SwitchEntity
+    DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], SwitchEntity
 ):
     """Wechselrichter ein-/ausschalten (System Power State 49228).
 
@@ -87,9 +92,11 @@ class AmpereSystemPowerSwitch(
     def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
         super().__init__(coordinator)
         self._key = f"ctrl_{_POWER_STATE_REGISTER}"
+        self._description_address = _POWER_STATE_REGISTER
         self._attr_unique_id = (
             f"{coordinator.uid}_system_power"
         )
+        apply_name(self, "switch", self._attr_name, coordinator.language)
 
     @property
     def device_info(self) -> dict[str, Any]:
@@ -109,3 +116,39 @@ class AmpereSystemPowerSwitch(
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.coordinator.async_write_holding(_SHUTDOWN_REGISTER, 1)
+
+
+class AmpereGridChargeSwitch(
+    DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], SwitchEntity
+):
+    """Batterie aus dem Netz laden; nach einem Neustart immer aus."""
+
+    _attr_name = "Grid Charge"
+    _description = (
+        "Lädt die Batterie aus dem Netz, bis der Ziel-Ladestand erreicht ist",
+        "Charges the battery from the grid until the target state of charge",
+    )
+
+    def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{coordinator.uid}_grid_charge"
+        apply_name(self, "switch", self._attr_name, coordinator.language)
+
+    @property
+    def device_info(self) -> dict[str, Any]:
+        return ampere_device_info(self.coordinator)
+
+    @property
+    def available(self) -> bool:
+        # Abschalten muss auch bei Lesefehlern moeglich bleiben
+        return self.coordinator.grid_charge.active or super().available
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.grid_charge.active
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.coordinator.grid_charge.async_start()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.grid_charge.async_stop()

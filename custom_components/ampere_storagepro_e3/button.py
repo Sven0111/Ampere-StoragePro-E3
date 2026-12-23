@@ -12,6 +12,8 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .coordinator import AmpereStorageProE3Coordinator, ampere_device_info
+from .descriptions import DescribedEntity
+from .names import apply_name
 
 # Aufeinanderfolgende Register: Year, Month, Day, Hour, Minute, Second
 _TIME_START_REGISTER = 49222
@@ -28,7 +30,7 @@ async def async_setup_entry(
 
 
 class AmpereSyncTimeButton(
-    CoordinatorEntity[AmpereStorageProE3Coordinator], ButtonEntity
+    DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], ButtonEntity
 ):
     """Setzt die Geräte-Uhrzeit auf die aktuelle Home-Assistant-Zeit."""
 
@@ -37,9 +39,11 @@ class AmpereSyncTimeButton(
 
     def __init__(self, coordinator: AmpereStorageProE3Coordinator) -> None:
         super().__init__(coordinator)
+        self._description_address = _TIME_START_REGISTER
         self._attr_unique_id = (
             f"{coordinator.uid}_sync_time"
         )
+        apply_name(self, "button", self._attr_name, coordinator.language)
 
     @property
     def device_info(self) -> dict[str, Any]:
