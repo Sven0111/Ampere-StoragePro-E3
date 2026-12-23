@@ -1,5 +1,21 @@
 # Änderungen
 
+## 2.11.0
+
+### Neu
+- **Eigenes Dashboard** in der Integration: *Einstellungen → Dashboards → Dashboard hinzufügen* → *Ampere StoragePro E3*.
+  - **Übersicht:** Haus mit Live-Werten, Sonne und Mond, Lichtpunkte in Flussrichtung, Tageswerte, Restzeit und Hinweise bei Alarmen. Eine Wallbox lässt sich optional einblenden.
+  - **Statistik:** Tag, Woche, Monat und Jahr mit Leistungskurven oder Energiebalken, Autarkie und Eigenverbrauch.
+  - **Mehr:** Netzladen, Einstellungen, Preise und Zustand, mit Erklärung der Betriebsarten.
+- **Kosten in Euro** mit einstellbarem `Strompreis` und `Einspeisevergütung`.
+
+### Geändert
+- **Netzladen Leistung** ist jetzt bis 11000 W einstellbar (bisher 8000 W). Vorher prüfen, was der Hausanschluss verträgt.
+- Beim Netzladen wird der Ladestand alle 10 Sekunden gelesen.
+
+### Nach dem Update
+Home Assistant neu starten und die Seite im Browser neu laden (Strg + F5), in der Handy-App die App neu öffnen.
+
 ## 2.10.0
 
 ### Neu

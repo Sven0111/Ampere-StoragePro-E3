@@ -24,6 +24,7 @@ def entities(c):
     yield switch.AmpereGridChargeSwitch(c)
     yield number.AmpereGridChargePowerNumber(c)
     yield number.AmpereGridChargeTargetNumber(c)
+    yield from (number.AmperePriceNumber(c, *d) for d in number._PRICES)
     yield switch.AmpereSystemPowerSwitch(c)
     yield select.AmpereWorkModeSelect(c)
     yield button.AmpereSyncTimeButton(c)

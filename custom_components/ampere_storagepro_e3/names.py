@@ -109,6 +109,8 @@ NAMES_DE: dict[str, str] = {
     'Grid Charge': 'Netzladen',
     'Grid Charge Power': 'Netzladen Leistung',
     'Grid Charge Target SoC': 'Netzladen bis',
+    'Electricity Price': 'Strompreis',
+    'Feed-in Tariff': 'Einspeisevergütung',
     'Meter2 SN': 'Meter2 Seriennummer',
     'Meter2 MFG ID': 'Meter2 Herstellerkennung',
     'Meter2 Type': 'Meter2 Typ',

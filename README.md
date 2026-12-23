@@ -28,6 +28,7 @@
 - 🔌⚡ **Netzladen** mit einstellbarer Leistung und Ziel-Ladestand
 - 🎛️ **Ladegrenzen** (SoC) sowie maximaler Lade- und Entladestrom einstellbar
 - 💬 **Beschreibung an jeder Entität** (Attribut `Beschreibung` bzw. `Description`)
+- 🖥️ **Eigenes Dashboard** mit Energiefluss, Statistik, Kosten in Euro und Einstellungen
 - 🩺 **Diagnose-Download** ohne Host und Seriennummern
 - 🌐 Entitätsnamen, Alarme, Status und Einrichtung auf **Deutsch & Englisch**
 
@@ -122,17 +123,53 @@ Ladestand: `BMS1 Ladestand`. Bei bestehenden Installationen ggf. deaktivierte En
 >
 > Am Gerät getestet: `Min. Ladestand am Netz` lässt sich ändern. Die übrigen Ladegrenzen und die Ströme sind noch nicht geprüft.
 
+## 🖥️ Dashboard
+
+Die Integration bringt eine Dashboard-Vorlage mit: *Einstellungen → Dashboards → Dashboard hinzufügen* → unter **Community-Dashboards** **Ampere StoragePro E3** wählen. Danach die Seite im Browser einmal neu laden, falls die Vorlage fehlt.
+
+Es hat drei Seiten mit einem Menü am unteren Rand: **Übersicht** (Energiefluss, Tageswerte, Solarbasiert oder Netzladen), **Statistik** (Tag, Woche, Monat oder Jahr mit Leistungskurven, Energiebalken, Autarkie, Eigenverbrauch und Kosten; Datum wählen, wischen, Werte antippen) und **Mehr** (Netzladen, Einstellungen, Preise, Zustand; Änderungen außer den Preisen werden direkt in den Speicher geschrieben). Das ⓘ bei **Betriebsart** erklärt die vier Betriebsarten, das ⓘ auf der Statistikseite den Unterschied zwischen Leistung und Arbeit. Deaktivierte Entitäten werden ausgelassen. Von Hand geht es mit dem Raw-Konfigurationseditor:
+
+```yaml
+strategy:
+  type: custom:ampere-storagepro
+  # wallbox_entity: sensor.meine_wallbox_leistung   # optional
+```
+
+**Hausansicht:** Die Übersicht zeigt ein Haus mit den Live-Werten, Sonne oder Mond auf dem Bogen und Lichtpunkten auf den Leitungen, durch die Strom fließt. Die Bilder sind eine Illustration und nicht dein Haus. Du kannst sie ersetzen: `background_image` (Haus), `background_image_wallbox` (Variante mit Auto, bei eingetragener Wallbox), `sun_image`, `moon_image` und `rays_image`, z. B. `background_image: /local/ampere/haus.webp`. Die Werte sitzen an festen Stellen, passend zum Format 864 × 1152 mit Haus in der Mitte, Speicher links, Wallbox vorn und Strommast rechts.
+
+| Übersicht | Statistik | Mehr |
+|---|---|---|
+| <img src="docs/screenshots/uebersicht.png" width="260" alt="Übersicht mit Energiefluss und Tageswerten"> | <img src="docs/screenshots/statistik.png" width="260" alt="Statistik mit Leistungskurven und Kosten"> | <img src="docs/screenshots/mehr.png" width="260" alt="Netzladen, Einstellungen, Preise und Zustand"> |
+
+*Die Bilder zeigen Beispielwerte.*
+
+**Entwicklung:** Das Dashboard liegt als JavaScript-Module in `frontend/`. Tests: `node --test tests/frontend/dashboard.test.mjs`
+
+## 💶 Kosten in Euro
+
+Trage `Strompreis` und `Einspeisevergütung` (ct/kWh) im Dashboard unter *Mehr* → *Preise* ein. Die Statistikseite rechnet damit den angezeigten Zeitraum:
+
+| Zeile | Rechnung |
+|-------|----------|
+| Ohne eigenen Strom wären es | gesamter Verbrauch × Strompreis |
+| Durch eigenen Strom gespart | − (Verbrauch − Netzbezug) × Strompreis |
+| Netzbezug bezahlt | = Netzbezug × Strompreis |
+| Einspeisung erhalten | − Einspeisung × Einspeisevergütung |
+| Unterm Strich | bezahlt − erhalten |
+
+Gerechnet wird mit den heute eingetragenen Preisen, auch für vergangene Zeiträume, und ohne Grundgebühr. Die Preise werden nicht ins Gerät geschrieben.
+
 ## ⚡ Netzladen
 
 | Entität | Bedeutung | Bereich | Voreinstellung |
 |---------|-----------|---------|----------------|
 | `Netzladen` | Netzladen starten und beenden | ein / aus | aus |
-| `Netzladen Leistung` | Ladeleistung | 500–8000 W | 1000 W |
+| `Netzladen Leistung` | Ladeleistung | 500–11000 W | 1000 W |
 | `Netzladen bis` | Ladestand, bei dem das Laden endet | 10–100 % | 80 % |
 
 Die Integration nutzt die Fernsteuerung des Geräts (Register 46001–46004, siehe [Issue #2](https://github.com/Sven0111/Ampere-StoragePro-E3/issues/2)) und erneuert die Vorgabe alle 10 Sekunden. Das Laden beginnt deshalb mit etwa 10 Sekunden Verzögerung.
 
-**Das Netzladen endet**, wenn der Ziel-Ladestand erreicht ist, der Ladestand nicht gelesen werden kann, ein Schreibzugriff fehlschlägt oder Home Assistant beendet bzw. die Integration neu geladen wird. Der Ladestand wird im Abfrageintervall geprüft, es kann also etwas über das Ziel hinaus geladen werden.
+**Das Netzladen endet**, wenn der Ziel-Ladestand erreicht ist, der Ladestand nicht gelesen werden kann, ein Schreibzugriff fehlschlägt oder Home Assistant beendet bzw. die Integration neu geladen wird. Während des Ladens wird der Ladestand alle 10 Sekunden gelesen.
 
 **Wenn Home Assistant ausfällt:** Ohne Erneuerung stoppte das Laden im Test nach spätestens 35 Sekunden. Die Fernsteuerung selbst bleibt dabei eingeschaltet; die Integration schaltet sie beim nächsten Start aus, sofern die Leistungsvorgabe dann 0 W ist. Ob der Speicher in der Zwischenzeit normal arbeitet, ist nicht geprüft.
 

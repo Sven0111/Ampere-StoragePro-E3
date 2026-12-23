@@ -9,6 +9,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN, PLATFORMS
 from .coordinator import AmpereStorageProE3Coordinator
+from .dashboard import async_register_dashboard
 from .grid_charge import GridCharger
 
 AmpereConfigEntry = ConfigEntry[AmpereStorageProE3Coordinator]
@@ -66,6 +67,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AmpereConfigEntry) -> bo
         await coordinator.grid_charge.async_release_leftover()
 
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        await async_register_dashboard(hass)
     except BaseException:
         # Sonst bleibt bei jedem Setup-Versuch eine Verbindung offen, und das
         # Geraet erlaubt in der Regel nur eine.

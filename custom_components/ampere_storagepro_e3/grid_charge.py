@@ -24,7 +24,7 @@ _ENABLE_BATTERY = 5  # Bit 0 = ein, Bits 2-3 = 01 (Ziel Batterie)
 TIMEOUT_SECONDS = 30
 REFRESH_INTERVAL = timedelta(seconds=10)
 MIN_POWER = 500
-MAX_POWER = 8000
+MAX_POWER = 11000
 
 
 def power_registers(watt: int) -> list[int]:
@@ -110,6 +110,10 @@ class GridCharger:
             if not self.active:
                 return
             soc = self._soc
+            if soc is not None:
+                # Frisch lesen (alle 10 s); klappt das nicht, gilt der letzte Abfragewert
+                fresh = await self.coordinator.async_read_soc()
+                soc = soc if fresh is None else fresh
             if soc is None or soc >= self.target_soc:
                 _LOGGER.info("Netzladen beendet, Ladestand: %s", soc)
                 await self._stop_locked()

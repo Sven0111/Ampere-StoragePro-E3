@@ -12,6 +12,7 @@ class FakeCoordinator(SimpleNamespace):
         super().__init__(data={"BMS1 SoC": soc}, last_update_success=True)
         self.writes = []
         self.fail_on = None
+        self.fresh_soc = None
 
     async def async_write_holding(self, address, value, refresh=True):
         if address == self.fail_on:
@@ -20,6 +21,9 @@ class FakeCoordinator(SimpleNamespace):
 
     async def async_write_holding_block(self, address, values, refresh=True):
         self.writes.append((address, values))
+
+    async def async_read_soc(self):
+        return self.fresh_soc
 
     def async_update_listeners(self):
         pass
@@ -82,6 +86,18 @@ def test_stops_by_itself(timers, change):
     asyncio.run(run())
 
 
+def test_stops_on_fresh_reading_before_next_poll(timers):
+    async def run():
+        charger, coordinator = make()
+        await charger.async_start()
+        coordinator.fresh_soc = 80
+        await charger._async_tick()
+        assert not charger.active
+        assert coordinator.writes[-2:] == STOP
+
+    asyncio.run(run())
+
+
 @pytest.mark.parametrize("soc", [80, None])
 def test_does_not_start_when_full_or_unknown(timers, soc):
     charger, coordinator = make(soc)
@@ -108,7 +124,7 @@ def test_stop_without_start_writes_nothing(timers):
 def test_power_is_capped(timers):
     charger, coordinator = make()
     asyncio.run(charger.async_apply_power(20000))
-    assert charger.power == 8000
+    assert charger.power == 11000
     assert not coordinator.writes
 
 

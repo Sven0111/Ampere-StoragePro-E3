@@ -44,6 +44,27 @@ _CURRENT_LIMITS = (
 )
 
 
+# (Name, unique_id-Endung, (Deutsch, English))
+_PRICES = (
+    (
+        "Electricity Price",
+        "electricity_price",
+        (
+            "Dein Preis je Kilowattstunde aus dem Netz; nur fuer die Kostenanzeige",
+            "Your price per kilowatt hour from the grid; only used to show costs",
+        ),
+    ),
+    (
+        "Feed-in Tariff",
+        "feed_in_tariff",
+        (
+            "Verguetung je eingespeister Kilowattstunde; nur fuer die Kostenanzeige",
+            "Payment per kilowatt hour fed into the grid; only used to show costs",
+        ),
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -56,6 +77,7 @@ async def async_setup_entry(
             AmpereBrightnessNumber(coordinator),
             AmpereGridChargePowerNumber(coordinator),
             AmpereGridChargeTargetNumber(coordinator),
+            *(AmperePriceNumber(coordinator, *price) for price in _PRICES),
             *(AmpereSocLimitNumber(coordinator, *limit) for limit in _SOC_LIMITS),
             *(
                 AmpereCurrentLimitNumber(coordinator, *limit)
@@ -210,10 +232,10 @@ class AmpereCurrentLimitNumber(
         await self.coordinator.async_write_holding(self._register, round(value * 10))
 
 
-class _GridChargeSetting(
+class _LocalSetting(
     DescribedEntity, CoordinatorEntity[AmpereStorageProE3Coordinator], RestoreNumber
 ):
-    """Einstellung des Netzladens; lebt nur in Home Assistant."""
+    """Einstellung, die nur in Home Assistant lebt und nie ins Geraet geschrieben wird."""
 
     _attr_entity_category = EntityCategory.CONFIG
     _attr_mode = NumberMode.BOX
@@ -240,7 +262,7 @@ class _GridChargeSetting(
             await self.async_set_native_value(last.native_value)
 
 
-class AmpereGridChargePowerNumber(_GridChargeSetting):
+class AmpereGridChargePowerNumber(_LocalSetting):
     """Ladeleistung beim Netzladen."""
 
     _attr_name = "Grid Charge Power"
@@ -266,7 +288,7 @@ class AmpereGridChargePowerNumber(_GridChargeSetting):
         self.async_write_ha_state()
 
 
-class AmpereGridChargeTargetNumber(_GridChargeSetting):
+class AmpereGridChargeTargetNumber(_LocalSetting):
     """Ladestand, bei dem das Netzladen endet."""
 
     _attr_name = "Grid Charge Target SoC"
@@ -288,4 +310,29 @@ class AmpereGridChargeTargetNumber(_GridChargeSetting):
 
     async def async_set_native_value(self, value: float) -> None:
         self.coordinator.grid_charge.target_soc = int(value)
+        self.async_write_ha_state()
+
+
+class AmperePriceNumber(_LocalSetting):
+    """Strompreis bzw. Einspeiseverguetung in Cent; 0 = nicht eingetragen."""
+
+    _attr_native_unit_of_measurement = "ct/kWh"
+    _attr_native_min_value = 0
+    _attr_native_max_value = 200
+    _attr_native_step = 0.01
+
+    def __init__(
+        self,
+        coordinator: AmpereStorageProE3Coordinator,
+        name: str,
+        suffix: str,
+        description: tuple[str, str],
+    ) -> None:
+        self._attr_name = name
+        self._description = description
+        self._attr_native_value = 0.0
+        super().__init__(coordinator, suffix)
+
+    async def async_set_native_value(self, value: float) -> None:
+        self._attr_native_value = float(value)
         self.async_write_ha_state()

@@ -23,6 +23,7 @@ _MAX_REGS_PER_BATCH = 120  # Maximal 120 Register pro Batch
 _MAX_CONSECUTIVE_FAILURES = 3
 # Home Assistant lehnt laengere Zustaende ab
 _MAX_STATE_LENGTH = 255
+_SOC_REGISTER = 37612  # BMS1 SoC
 
 # Holding-Register (0x03/0x06), deren Ist-Wert für Steuer-/Status-Entitäten gelesen wird
 _CONTROL_REGISTERS = (
@@ -281,6 +282,16 @@ class AmpereStorageProE3Coordinator(DataUpdateCoordinator[dict[str, Any]]):
             _LOGGER.debug("Modbus-Fehler beim Holding-Read %s", address)
             return None
         return rr.registers
+
+    async def async_read_soc(self) -> int | None:
+        """Ladestand sofort lesen, ohne auf den naechsten Abfragezyklus zu warten."""
+        async with self._io_lock:
+            try:
+                client = await self._ensure_connected()
+            except UpdateFailed:
+                return None
+            regs = await self._read_block(client, _SOC_REGISTER, 1)
+        return regs[0] if regs else None
 
     async def async_write_holding(
         self, address: int, value: int, refresh: bool = True
