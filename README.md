@@ -208,6 +208,10 @@ Hilfreich ist die Diagnose-Datei: *Einstellungen → Geräte & Dienste → Amper
 
 Bitte als **Issue** melden: [github.com/Sven0111/Ampere-StoragePro-E3/issues](https://github.com/Sven0111/Ampere-StoragePro-E3/issues)
 
+## 📄 Lizenz
+
+[MIT](LICENSE)
+
 ## 🙏 Credits
 
 Entwickelt von [@Sven0111](https://github.com/Sven0111). Basiert auf dem öffentlichen Modbus-Registerprotokoll des Geräts.
